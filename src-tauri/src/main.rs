@@ -5,6 +5,7 @@ mod application_watcher;
 mod device_sleep;
 mod elgato;
 mod encoder_layouts;
+mod mirabox;
 mod events;
 mod plugins;
 mod power_events;
@@ -70,6 +71,12 @@ async fn main() {
 
 	let app = match Builder::default()
 		.invoke_handler(tauri::generate_handler![
+			mirabox::next_mirabox_request,
+			mirabox::mirabox_product,
+			mirabox::install_mirabox_pack,
+			mirabox::list_mirabox_packs,
+			mirabox::mirabox_icons,
+			mirabox::search_mirabox_icons,
 			frontend::restart,
 			frontend::get_devices,
 			frontend::get_port_base,
@@ -111,6 +118,7 @@ async fn main() {
 		])
 		.setup(|app| {
 			APP_HANDLE.set(app.handle().clone()).unwrap();
+			for arg in std::env::args().skip(1) { mirabox::receive(app.handle(), &arg); }
 
 			#[cfg(windows)]
 			if !std::env::args().any(|v| v == "--hide") {
@@ -307,6 +315,7 @@ If you have already donated, thank you so much for your support!"#,
 		.plugin(
 			tauri_plugin_single_instance::Builder::new()
 				.callback(|app, args, _| {
+					if args.iter().any(|arg| mirabox::receive(app, arg)) { return; }
 					if let Some(pos) = args.iter().position(|x| x.starts_with("openaction://") || x.starts_with("streamdeck://"))
 						&& let Ok(url) = reqwest::Url::parse(&args[pos])
 						&& let Some(mut path) = url.path_segments()
@@ -392,6 +401,8 @@ If you have already donated, thank you so much for your support!"#,
 	};
 
 	app.run(|app, event| {
+		#[cfg(target_os = "macos")]
+		if let tauri::RunEvent::Opened { urls } = &event { for url in urls { mirabox::receive(app, url.as_str()); } }
 		if let tauri::RunEvent::Exit = event {
 			futures::executor::block_on(async {
 				let device_ids = shared::DEVICES.iter().filter(|entry| !entry.id.starts_with("sd-")).map(|entry| entry.id.clone()).collect::<Vec<_>>();

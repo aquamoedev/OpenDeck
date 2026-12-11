@@ -216,7 +216,7 @@
 	let query: string = "";
 
 	onOpenUrl((urls: string[]) => {
-		if (!urls[0].includes("installPlugin/")) return;
+		if (!urls[0] || /^streamdock:/i.test(urls[0]) || !urls[0].includes("installPlugin/")) return;
 		let id = urls[0].split("installPlugin/")[1];
 		if (!plugins[id]) return;
 		installPluginGitHub(id, plugins[id]);

@@ -42,7 +42,7 @@
 	"plugins": {
 		"deep-link": {
 			"desktop": {
-				"schemes": ["opendeck", "openaction", "streamdeck"]
+				"schemes": ["opendeck", "openaction", "streamdeck", "streamdock"]
 			}
 		}
 	},

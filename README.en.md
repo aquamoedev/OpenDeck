@@ -127,6 +127,12 @@ Focus a key and press `F2` to open its appearance settings. Select a thumbnail t
 
 <img src=".github/readme/en/icon-library-light.png" width="324" alt="The light-themed icon library with Check mark selected in the OpenDeck essentials pack" />
 
+### Installing a Mirabox Space icon pack
+
+The Windows installer registers OpenDeck for `streamdock://` links. To replace the official client, uninstall Stream Dock first and then install OpenDeck. On the [example product page](https://space.mirabox.net/product/1794243538353270802?lang=en), use **Get** or **Open Software** and confirm the installation in OpenDeck. Find the pack under **Key settings → Appearance → Icon library → Mirabox Space**. Large packs load a page at a time.
+
+OpenDeck uses the product ID to download publicly available, free Stream Dock icon packs. Paid products, plugins and scenes are unsupported. The store may ask you to sign in; OpenDeck does not use the website token. Installing the same product again reuses its local copy.
+
 ### Automatic profile switching
 
 Select **Auto-switch** beside the profile selector to link a foreground application to a profile. In this example, focusing Visual Studio Code activates **Coding**, focusing OBS activates **Streaming**, and other apps use **Everyday**.

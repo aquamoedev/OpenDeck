@@ -53,6 +53,16 @@
 	</branding>
 
 	<releases>
+		<release version="2.15.0" date="2026-12-11">
+			<url type="details">https://github.com/aquamoedev/OpenDeck/tree/v2.15.0</url>
+			<description>
+				<ul>
+					<li>Install public, free Mirabox Space icon packs from the browser.</li>
+					<li>Search an entire icon pack by name and apply matching icons to a key.</li>
+					<li>Use the light or dark workspace in Simplified Chinese and switch device profiles with the foreground application.</li>
+				</ul>
+			</description>
+		</release>
 		<release version="2.14.3" date="2026-11-28">
 			<url type="details">https://github.com/nekename/OpenDeck/releases/tag/v2.14.3</url>
 			<description>

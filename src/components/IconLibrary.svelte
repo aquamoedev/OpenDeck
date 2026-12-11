@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { invoke } from "@tauri-apps/api/core";
+	import MiraboxIcons from "./MiraboxIcons.svelte";
+	import type { MiraboxPack } from "$lib/mirabox";
 	import { onMount } from "svelte";
 	import { t } from "$lib/i18n";
 	import {
@@ -19,12 +22,30 @@
 
 	let builtinIcons = BUILTIN_ICONS;
 	let packs: IconPack[] = [];
-	let packIndex = -1;
+	let packIndex: number | string = -1;
+	let marketplace: MiraboxPack[] = [];
+	let query = "";
+	$: needle = query.trim().toLowerCase();
+	$: selectedMarket = marketplace.find(pack => pack.id === packIndex);
+	async function refreshMarket(id?: string) {
+		try {
+			marketplace = await invoke<MiraboxPack[]>("list_mirabox_packs") ?? [];
+			if (id && marketplace.some(pack => pack.id === id)) packIndex = id;
+		} catch { error = new IconPackError("mirabox.storage"); }
+	}
+	onMount(() => {
+		void refreshMarket();
+		const refresh = (event: Event) => { void refreshMarket((event as CustomEvent<string>).detail); };
+		window.addEventListener("mirabox-installed", refresh);
+		return () => window.removeEventListener("mirabox-installed", refresh);
+	});
 	let folderInput: HTMLInputElement;
 	let busy = true;
 	let error: IconPackError | undefined;
 	let addedPack: string | undefined;
-	$: icons = packIndex < 0 ? builtinIcons : (packs[packIndex]?.icons ?? []);
+	$: icons = typeof packIndex === "string" ? [] : packIndex < 0 ? builtinIcons : (packs[packIndex]?.icons ?? []);
+	$: matches = icons.map(icon => ({ icon, label: packIndex === -1 ? $t(icon.name) : icon.name }))
+		.filter(({ label }) => label.toLowerCase().includes(needle));
 
 	onMount(async () => {
 		void loadBuiltinPreviews().then((result) => (builtinIcons = result));
@@ -72,6 +93,7 @@
 				{#each packs as pack, index (pack.name)}
 					<option value={index}>{pack.name}</option>
 				{/each}
+				{#if marketplace.length}<optgroup label="Mirabox Space">{#each marketplace as pack (pack.id)}<option value={pack.id}>{pack.name}</option>{/each}</optgroup>{/if}
 			</select>
 		</label>
 		<button class="editor-control" aria-describedby="icon-pack-format" disabled={busy} on:click={() => folderInput.click()}>
@@ -84,9 +106,11 @@
 	</p>
 	{#if error}<p role="alert" class="text-sm text-red-300">{$t(error.key, error.vars)}</p>{/if}
 	{#if addedPack}<p role="status" class="text-sm text-emerald-300">{$t("icon_pack.imported", { name: addedPack })}</p>{/if}
+	<input type="search" class="editor-control w-full" bind:value={query} aria-label={$t("icon_pack.search")} placeholder={$t("icon_pack.search")} />
+	{#if selectedMarket}{#key selectedMarket.id}<MiraboxIcons pack={selectedMarket} query={needle} {apply} />{/key}{:else}
+	{#if needle}<p role="status" class="text-xs text-neutral-400">{matches.length ? $t("icon_pack.match_count", { count: matches.length }) : $t("icon_pack.no_matches")}</p>{/if}
 	<div class="icon-grid">
-		{#each icons as icon (icon.name)}
-			{@const label = packIndex < 0 ? $t(icon.name) : icon.name}
+		{#each matches as {icon, label} (icon.name)}
 			<button
 				class="editor-control flex min-w-0 flex-col items-center gap-1"
 				aria-pressed={selectedImage === icon.source}
@@ -98,6 +122,7 @@
 			</button>
 		{/each}
 	</div>
+	{/if}
 </section>
 
 <style>
