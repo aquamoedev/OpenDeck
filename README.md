@@ -1,124 +1,58 @@
 # OpenDeck
 
-English · [简体中文](README.zh-CN.md)
+简体中文 · [English](README.en.md)
 
-Linux software for your Elgato Stream Deck
+OpenDeck 是一款适用于 Windows、Linux 和 macOS 的开源控制台软件。你可以把打开网页、发送快捷键、运行命令等动作放到 Stream Deck 的实体按键上，也可以为不同软件准备各自的按键布局。本仓库基于 [上游 OpenDeck](https://github.com/nekename/OpenDeck)，加入了简体中文工作台、可切换的明暗主题、图标包和前台应用配置规则。
 
-![Main menu](.github/readme/mainmenu.png)
-[More screenshots](#showcase)
+![浅色工作台：左侧是六键设备预览，右侧是 Starter Pack 动作库](.github/readme/zh-CN/workspace-light.png)
 
-OpenDeck is a desktop application for using stream controller devices like the Elgato Stream Deck on Linux, Windows, and macOS. OpenDeck supports plugins made for the original Stream Deck SDK, allowing many plugins made for the Elgato software ecosystem to be used, or the [OpenAction](https://openaction.amankhanna.me/) API.
+## 从第一个按键开始
 
-Only Elgato hardware is officially supported, but plugins are available for support for other hardware vendors.
+1. 连接设备并打开 OpenDeck，在顶部选好设备和配置方案。初次启动时，可在 **Settings → Language** 选择 **简体中文**。
+2. 在 **设置 → 常规 → 界面主题** 选择 **浅色**、**深色** 或 **跟随系统**。主题会立即生效并保存；设备上的按键图像保留原色。
+3. 从右侧 **动作库** 拖一个动作到左侧空键。例如，拖入 Starter Pack 的「打开网页」，点击这个键，再在 **按键设置** 中填写目标网址。
 
-> [!TIP]
-> No Stream Deck in front of you? Use OpenDeck with [Tacto](https://tacto.live/) to turn any smartphone into one!
+宽屏下，滚动插件表单时，左侧设备预览保持原位。窗口变窄后，动作库和按键设置会在右侧抽屉中打开。动作库为透明图标提供中性灰底，白色线稿在浅色主题下也清晰可见。
 
-If you would like to support development of OpenDeck, consider sponsoring me on [GitHub Sponsors](https://github.com/sponsors/nekename), [Ko-fi](https://ko-fi.com/nekename) or [Liberapay](https://liberapay.com/nekename)! Considering that the power of your Stream Deck comes from the software you use with it, just $5 (only 2.5% of the cost of a Stream Deck+) goes a long way.
+## 给按键换图标
 
-Special thanks go to the developers of [Tauri](https://github.com/tauri-apps/tauri), the [elgato-streamdeck](https://github.com/OpenActionAPI/rust-elgato-streamdeck) Rust library, and [Phosphor Icons](https://phosphoricons.com/).
+选中按键，展开 **按键设置 → 外观**，或聚焦按键后按 `F2`。在 **图标库** 中点击缩略图即可应用。对有多个状态的动作，先选择要编辑的状态，例如给「开启」和「关闭」分别配图。要恢复插件原图，点击 **恢复默认图片**。
 
-### Why use OpenDeck?
+<img src=".github/readme/zh-CN/icon-library-light.png" width="324" alt="浅色图标库，示例中已为当前按键状态选中绿色勾号" />
 
-- **Stream Deck plugins**: OpenDeck supports the majority of the Stream Deck plugins that users of the Elgato ecosystem are already familiar with, unlike other third-party softwares which are much more limited (e.g. streamdeck-ui, StreamController, Boatswain etc).
-- **Cross-platform**: OpenDeck supports Linux alongside Windows and macOS. macOS users also benefit from switching from the first-party Elgato software as OpenDeck can run plugins only built for Windows on Linux and macOS thanks to Wine. Additionally, profile files are easily moveable between platforms with no changes to them necessary.
-- **Feature-packed**: From Multi Actions and Toggle Actions to switching profiles when you switch apps and brightness control, OpenDeck has all the features you'd expect from stream controller software.
-- **Open source**: OpenDeck source code is licensed under the GNU General Public License, allowing anyone to view it and improve it for feature, stability, privacy or security reasons. [Most plugins are open-source, too.](https://marketplace.rivul.us/)
-- **Written in Rust**: The Rust programming language, which OpenDeck is built with alongside TypeScript, is known for its performance, safety and resulting code quality.
+自定义图标包就是一个只含 PNG 图片的单层文件夹。点击 **导入 PNG 文件夹** 后，文件夹名称会出现在图标包列表中。每包最多 100 张图片，总计不超过 20 MiB，单张长宽均不超过 2048 像素。
 
-## Installation
+## 按前台软件切换配置
 
-### Linux
+先在顶部配置下拉菜单中创建所需的方案，再点击旁边的 **自动切换**。选择最近用过的软件，或直接输入进程文件名，选好配置后点击 **保存**。规则按设备保存，同一个应用可以在两台控制台上使用不同的布局。
 
-> [!TIP]
-> If you're using a Debian, Ubuntu, Fedora, Fedora Atomic, openSUSE or Arch-based distribution, you can try the automated installation script:
->
-> ```bash
-> curl -sSL https://raw.githubusercontent.com/nekename/OpenDeck/main/install_opendeck.sh | bash
-> ```
->
-> The script installs OpenDeck from a released .deb or .rpm file, the AUR, or Flathub, appropriately, and also installs and reloads the appropriate udev subsystem rules. Additionally, you can choose to install Wine and/or Node.js from your distribution during the process.
+![浅色自动切换面板：Code.exe 对应开发，obs64.exe 对应直播，其他软件使用日常配置](.github/readme/zh-CN/profile-rules-light.png)
 
-- Download the latest release from [GitHub Releases](https://github.com/nekename/OpenDeck/releases/latest).
-  - You should avoid AppImage releases of OpenDeck as they tend to have problems (you should also just avoid AppImages in general).
-  - For users of Arch-based distributions, there is the `opendeck` package in the `extra` repo for the latest release, as well as the `opendeck-git` AUR package for the latest commit on the `main` branch of this repository.
-- Install OpenDeck using your package manager of choice.
-- Install the appropriate udev subsystem rules from [here](https://raw.githubusercontent.com/OpenActionAPI/rust-elgato-streamdeck/main/40-streamdeck.rules):
-  - If you're using a `.deb` or `.rpm` release artifact, this file should be installed automatically.
-  - Otherwise, download and copy it to the correct location with `sudo cp 40-streamdeck.rules /etc/udev/rules.d/`.
-  - In both cases, you will need to reload your udev subsystem rules with `sudo udevadm control --reload-rules && sudo udevadm trigger`.
-- If you intend to use some compiled plugins that are not compiled for Linux, you will need to have [Wine](https://www.winehq.org/) installed on your system. Some plugins may also depend on Wine Mono (which is sometimes, but not always included, in your distro's packaging of Wine).
+图中演示了三种用法：切到 VS Code 时显示开发按键，切到 OBS 时显示直播按键，其他软件使用「日常」。如果希望离开应用后继续使用当前布局，把 **切换到未关联的软件时** 设为 **保留当前配置** 即可。以上配图均取自本分支实际界面，使用示例设备和配置。
 
-> [!NOTE]
-> If Flatpak is your only option, OpenDeck is [available from Flathub](https://flathub.org/apps/me.amankhanna.opendeck). Please note that you still need to install the udev subsystem rules as described above. To use Windows and Node.js plugins, you should have Wine or Node.js, respectively, installed natively (the Wine and Node.js Flatpaks are not supported).
+## 安装与构建
 
-### Windows
+本仓库的安装包可在 [Releases](https://github.com/aquamoedev/OpenDeck/releases) 中查看。若尚无发布包，可以从本仓库源码构建，获得上述界面和功能。
 
-- Download the latest release (`.exe` or `.msi`) from [GitHub Releases](https://github.com/nekename/OpenDeck/releases/latest).
-- Double-click the downloaded file to run the installer.
+先安装 Git、Deno 2、Rust 稳定版，以及当前平台所需的 [Tauri 2 构建依赖](https://v2.tauri.app/start/prerequisites/)。Windows 构建需要 Microsoft C++ 构建工具和 Windows SDK。然后执行：
 
-### macOS
+```sh
+git clone https://github.com/aquamoedev/OpenDeck.git
+cd OpenDeck
+deno install
+deno task tauri dev
+```
 
-- Download the latest release from [GitHub Releases](https://github.com/nekename/OpenDeck/releases/latest).
-- If you downloaded a `.dmg`, open the downloaded disk image and drag the application inside into your Applications folder; otherwise, extract the `.tar.gz` to your Applications folder.
-- Open the installed application. Note: if you receive a warning about OpenDeck being distributed by an unknown developer, _right-click the app in Finder and then click Open_ to suppress the warning.
-- If you intend to use plugins that are only compiled for Windows, you will need to have [Wine](https://www.winehq.org/) installed on your system.
+生成当前平台的发行包，运行 `deno task tauri build`。在 Windows x64 上只生成 `.exe` 安装包，可运行：
 
-## Support
+```sh
+deno task tauri build --target x86_64-pc-windows-msvc --bundles nsis
+```
 
-### How do I...?
+完成后，在 `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/` 中找到 `*-setup.exe`。Linux 的 udev 规则、macOS 安装步骤，以及通过 Wine 使用 Windows 插件的说明见[英文安装指南](README.en.md#installation)。
 
-To edit an action's settings, left-click on it to display its _property inspector_. To remove an action, right-click on it and choose "Delete" from the context menu.
+## 设备、插件与支持
 
-To edit an action's appearance, right-click on it and select "Edit" from the context menu. You can then customise the image and text for each of its states. Left-click on the image to choose an image from your filesystem or right-click on the image to reset it to the plugin-provided default.
+OpenDeck 原生支持 Elgato Stream Deck，其他厂商的设备可通过对应插件接入。动作插件可使用 Stream Deck SDK 或 [OpenAction API](https://openaction.amankhanna.me/)。第三方插件的属性面板由插件自身提供，显示语言和配色取决于插件。
 
-To select another device, or to switch profiles, use the dropdowns in the top right corner. You can organise profiles into folders by prefixing the profile name with the folder name and a forward slash. You can also configure automatically switching to a profile when a specific application's window is active.
-
-To change other options, open Settings. From here, you can also view information about your version of OpenDeck or open the configuration and log directories. To add or remove plugins, visit the Plugins tab.
-
-### Troubleshooting
-
-- Ensure you are running the latest version of OpenDeck, as well as recent versions of related software (e.g. Spotify or OBS).
-- Check the [FAQ](https://github.com/nekename/OpenDeck/wiki/0.-FAQ) and [GitHub Issues](https://github.com/nekename/OpenDeck/issues) to see if there's a fix for your problem already.
-- Check the OpenDeck log file for any important messages. This file should be included with any support request.
-  - You can also run OpenDeck from the terminal to see the logs directly if it's easier than finding the log file or if the log file is empty or missing details.
-  - For issues with plugins, you can also check the plugin's logs (in the same folder, sometimes as well as a file named `plugin.log` or similar in the plugin's own folder).
-  - The log directory can be opened from the settings page of OpenDeck, or alternatively located manually at the paths below:
-    - Linux: `~/.local/share/opendeck/logs/`
-    - Flatpak: `~/.var/app/me.amankhanna.opendeck/data/opendeck/logs/`
-    - Windows: `%appdata%\opendeck\logs\`
-    - macOS: `~/Library/Logs/opendeck/`
-- When trying to run compiled plugins built for Windows on Linux or macOS, please ensure you have the latest version of Wine (and Wine Mono) installed on your system.
-- If your device isn't showing up, ensure you have the correct permissions to access it (e.g. on Linux, installing udev subsystem rules and restarting your system), and that you have restarted OpenDeck since connecting it.
-
-### Support forums
-
-- [Discord](https://discord.gg/26Nf8rHvaj)
-- [Matrix](https://matrix.to/#/#opendeck:matrix.org)
-- [GitHub Issues](https://github.com/nekename/OpenDeck/issues)
-
-### Building from source / contributing
-
-> [!TIP]
-> The development guide for agents present in [AGENTS.md](AGENTS.md) also serves as a useful introduction to the codebase for humans.
-
-You'll need to ensure that all of the [prerequisites for building a Tauri application](https://tauri.app/start/prerequisites) are satisfied to build OpenDeck, as well as making sure that [Deno](https://deno.com/) is installed. On Linux, you'll also need `libudev` and `libdbus` installed for your distribution. After running `deno install`, you can use `deno task tauri dev` and `deno task tauri build` to work with OpenDeck.
-
-Before each commit, please ensure that all of the following are completed:
-
-1. Rust code has been linted using `cargo clippy` and it discovers no violations
-2. Rust code has been formatted using `cargo fmt`
-3. TypeScript code has been checked using `deno check` and linted using `deno lint` and they discover no violations
-4. Svelte code has been linted using `deno task check` and it discovers no violations
-5. Frontend code has been formatted using `deno task format`
-
-When submitting contributions, please adhere to the [Conventional Commits specification](https://conventionalcommits.org/) for commit messages. You will also need to [sign your commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits). Feel free to reach out on the support channels above for guidance when contributing!
-
-OpenDeck is licensed under the GNU General Public License version 3.0 or later. For more details, see the LICENSE.md file.
-
-## Showcase
-
-![Main menu](.github/readme/mainmenu.png)
-![Multi action](.github/readme/multiaction.png)
-![Plugins](.github/readme/plugins.png)
-![Profiles](.github/readme/profiles.png)
+使用本分支时遇到问题，可以在 [Issues](https://github.com/aquamoedev/OpenDeck/issues) 中说明系统、设备型号、插件版本和复现步骤。项目采用 [GPL-3.0-or-later](LICENSE.md) 许可证。
