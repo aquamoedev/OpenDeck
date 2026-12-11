@@ -1,3 +1,5 @@
+mod rules;
+
 use crate::store::{NotProfile, Store};
 
 use std::collections::HashMap;
@@ -5,10 +7,10 @@ use std::sync::LazyLock;
 
 use active_win_pos_rs::get_active_window;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System};
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
 use tokio::sync::RwLock;
 
-pub type ApplicationProfiles = HashMap<String, HashMap<String, String>>;
+pub type ApplicationProfiles = rules::Rules;
 impl NotProfile for ApplicationProfiles {}
 
 pub static APPLICATIONS: RwLock<Vec<String>> = RwLock::const_new(Vec::new());
@@ -25,44 +27,53 @@ pub struct SwitchProfileEvent {
 
 pub fn init_application_watcher() {
 	tokio::spawn(async move {
-		let mut previous = String::new();
-		let app_handle = crate::APP_HANDLE.get().unwrap();
+		let app = crate::APP_HANDLE.get().unwrap();
+		let mut previous = (String::new(), String::new());
+		let mut applied = HashMap::<String, String>::new();
+		let mut timer = tokio::time::interval(std::time::Duration::from_millis(500));
+		timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 		loop {
-			let app_name = if let Ok(win) = get_active_window() {
+			timer.tick().await;
+			let Ok(window) = get_active_window() else { continue };
+			if window.process_id == u64::from(std::process::id()) {
+				applied.clear();
+				continue;
+			}
+			let executable = window.process_path.file_name().and_then(|p| p.to_str()).unwrap_or_default().to_owned();
+			let display_name = window.app_name.trim().to_owned();
+			if executable.is_empty() && display_name.is_empty() { continue; }
+			let foreground = (executable, display_name);
+			if foreground != previous {
+				previous = foreground;
+				applied.clear();
+				let name = if previous.0.is_empty() { &previous.1 } else { &previous.0 };
 				let mut applications = APPLICATIONS.write().await;
-				if !applications.contains(&win.app_name) && !win.app_name.to_lowercase().starts_with(&crate::shared::PRODUCT_NAME.to_lowercase()) && !win.app_name.trim().is_empty() {
-					applications.push(win.app_name.clone());
-					let _ = app_handle.get_webview_window("main").unwrap().emit("applications", applications.clone());
+				if !applications.contains(name) {
+					applications.push(name.clone());
+					let _ = app.emit_to("main", "applications", applications.clone());
 				}
-				win.app_name
-			} else {
-				String::new()
-			};
-
-			if app_name != previous {
-				let application_profiles = &APPLICATION_PROFILES.read().await.value;
-				let application = application_profiles.get(&app_name);
-				let default = application_profiles.get("opendeck_default");
-				for value in crate::shared::DEVICES.iter() {
-					let device = value.key();
-					let Some(profile) = application.and_then(|d| d.get(device)).or(default.and_then(|d| d.get(device))) else {
-						continue;
-					};
-					if crate::store::profiles::DEVICE_STORES.write().await.get_selected_profile(device).ok().as_ref() == Some(profile) {
+			}
+			let devices: Vec<String> = crate::shared::DEVICES.iter().map(|entry| entry.key().clone()).collect();
+			applied.retain(|device, _| devices.contains(device));
+			for device in devices {
+				let target = {
+					let rules = APPLICATION_PROFILES.read().await;
+					rules::target(&rules.value, &device, &previous.0, &previous.1).map(str::to_owned)
+				};
+				let Some(profile) = target else { applied.remove(&device); continue };
+				if applied.get(&device) == Some(&profile) { continue; }
+				// Manual selection may create profiles. Automatic selection may only use existing ones.
+				if !crate::store::profiles::get_device_profiles(&device).is_ok_and(|ids| ids.contains(&profile)) { continue; }
+				let selected = crate::store::profiles::DEVICE_STORES.write().await.get_selected_profile(&device).ok();
+				if selected.as_ref() != Some(&profile) {
+					if let Err(error) = crate::events::frontend::profiles::set_selected_profile(device.clone(), profile.clone()).await {
+						log::warn!("Foreground profile switch failed: {error}");
 						continue;
 					}
-					let _ = app_handle.get_webview_window("main").unwrap().emit(
-						"switch_profile",
-						SwitchProfileEvent {
-							device: device.clone(),
-							profile: profile.clone(),
-						},
-					);
+					let _ = app.emit_to("main", "foreground_profile_changed", SwitchProfileEvent { device: device.clone(), profile: profile.clone() });
 				}
-				previous = app_name;
+				applied.insert(device, profile);
 			}
-
-			tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
 		}
 	});
 

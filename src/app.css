@@ -4,6 +4,38 @@
 @import "tailwindcss/preflight.css";
 @import "tailwindcss/utilities.css";
 
+:root {
+	color-scheme: light dark;
+	font-family: Inter, "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+	--color-neutral-950: light-dark(#edf2f5, #10161b);
+	--color-neutral-900: light-dark(#ffffff, #192026);
+	--color-neutral-800: light-dark(#f4f7f9, #202930);
+	--color-neutral-700: light-dark(#dce4e9, #334049);
+	--color-neutral-600: light-dark(#b6c4ce, #475761);
+	--color-neutral-500: light-dark(#5b6b76, #93a2ad);
+	--color-neutral-400: light-dark(#475c69, #a4b3bd);
+	--color-neutral-300: light-dark(#314752, #c2cdd5);
+	--color-neutral-200: light-dark(#223640, #dce5eb);
+	--color-neutral-100: light-dark(#152832, #eef4f7);
+	--accent: light-dark(#00718b, #62d3e6);
+	--color-blue-500: var(--accent);
+	--color-blue-400: var(--accent);
+	--color-sky-300: var(--accent);
+	--color-sky-400: var(--accent);
+	--color-sky-950: light-dark(#d9f1f5, #153a43);
+	--color-red-300: light-dark(#9e3232, #ffaeaa);
+	--color-emerald-300: light-dark(#12684a, #82dfb5);
+	--hairline: light-dark(#cfdae1, #34414a);
+	--canvas-dot: light-dark(#bdcbd3, #35424a);
+	color: var(--color-neutral-100);
+	accent-color: var(--accent);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+option { background: var(--color-neutral-900); color: var(--color-neutral-100); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+
 *,
 ::after,
 ::before,
@@ -12,11 +44,45 @@
 	border-color: var(--color-gray-200, currentColor);
 }
 
-button:focus:not(:focus-visible),
-select:focus:not(:focus-visible),
-input:focus,
-textarea:focus {
-	@apply outline-hidden;
+:where(button, select, input, textarea, summary, [tabindex]):focus-visible {
+	outline: 2px solid var(--color-sky-300);
+	outline-offset: 2px;
+}
+
+.editor-section {
+	display: grid;
+	align-content: start;
+	min-width: 0;
+	gap: 0.625rem;
+	padding: 0.75rem;
+	border: 1px solid var(--color-neutral-700);
+	border-radius: 0.625rem;
+	background: var(--color-neutral-800);
+}
+
+.editor-section h3 {
+	font-weight: 600;
+}
+
+.editor-control {
+	max-width: 100%;
+	padding: 0.375rem 0.625rem;
+	border: 1px solid var(--color-neutral-600);
+	border-radius: 0.375rem;
+	background: var(--color-neutral-900);
+	font-size: 0.875rem;
+}
+
+button.editor-control:hover:not(:disabled) {
+	background: var(--color-neutral-700);
+}
+button.editor-control[aria-pressed="true"] {
+	border-color: var(--color-sky-400);
+	background: var(--color-sky-950);
+}
+button.editor-control:disabled {
+	opacity: 0.55;
+	cursor: default;
 }
 
 button,
@@ -48,11 +114,11 @@ input[type="color"] {
 }
 
 .select-device-wrapper {
-	@apply relative;
+	@apply relative max-w-full;
 }
 
 .select-device-wrapper select {
-	@apply appearance-none;
+	@apply appearance-none max-w-full truncate pr-4;
 	@apply font-semibold text-xl text-neutral-200;
 	@apply cursor-pointer;
 }

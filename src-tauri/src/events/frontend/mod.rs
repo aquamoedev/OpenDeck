@@ -118,6 +118,24 @@ pub async fn set_application_profiles(value: crate::application_watcher::Applica
 }
 
 #[command]
+pub async fn set_application_profile(device: String, application: String, profile: Option<String>) -> Result<crate::application_watcher::ApplicationProfiles, Error> {
+	let application = application.trim();
+	if application.is_empty() || !DEVICES.contains_key(&device) { return Err(Error::new("Missing application or device".into())); }
+	if let Some(id) = &profile && !crate::store::profiles::get_device_profiles(&device)?.contains(id) { return Err(Error::new("Profile no longer exists".into())); }
+	let mut store = crate::application_watcher::APPLICATION_PROFILES.write().await;
+	let old = store.value.clone();
+	let key = if cfg!(windows) { store.value.keys().find(|k| k.eq_ignore_ascii_case(application)).map(String::as_str).unwrap_or(application) } else { application }.to_owned();
+	if let Some(id) = profile {
+		store.value.entry(key).or_default().insert(device, id);
+	} else if let Some(devices) = store.value.get_mut(&key) {
+		devices.remove(&device);
+		if devices.is_empty() { store.value.remove(&key); }
+	}
+	if let Err(error) = store.save() { store.value = old; return Err(error.into()); }
+	Ok(store.value.clone())
+}
+
+#[command]
 pub fn get_fonts() -> Vec<String> {
 	system_fonts::query_all()
 }

@@ -191,7 +191,7 @@ export async function resizeImage(source: string): Promise<string | undefined> {
 	const image = document.createElement("img");
 	image.crossOrigin = "anonymous";
 	image.src = source;
-	await new Promise((resolve) => (image.onload = resolve));
+	await image.decode();
 
 	let xOffset = 0,
 		yOffset = 0;

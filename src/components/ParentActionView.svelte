@@ -7,7 +7,7 @@
 	import Key from "./Key.svelte";
 
 	import { t } from "$lib/i18n";
-	import { copiedItem, inspectedInstance, inspectedParentAction } from "$lib/propertyInspector";
+	import { copiedItem, inspectedInstance, inspectedParentAction, panelRequest } from "$lib/propertyInspector";
 
 	import { invoke } from "@tauri-apps/api/core";
 	import { onMount, tick } from "svelte";
@@ -145,7 +145,7 @@
 		<div
 			class="flex flex-row items-center mx-4 my-1 bg-neutral-700 hover:bg-neutral-600 transition-colors border border-neutral-600 rounded-lg focus-within:outline-solid focus-within:outline-offset-2 focus-within:outline-blue-500"
 			class:my-2={parentUuid == "opendeck.toggleaction"}
-			on:click|stopPropagation={() => ($inspectedInstance = instance.context)}
+			on:click|stopPropagation={() => { $inspectedInstance = instance.context; panelRequest.set({ tab: "inspector" }); }}
 			on:focus|stopPropagation={() => ($inspectedInstance = instance.context)}
 			on:keydown={(e) => {
 				if (e.key == "Delete") removeInstance(index, true);

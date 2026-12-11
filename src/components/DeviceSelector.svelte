@@ -13,16 +13,20 @@
 	export let value: string;
 	export let selectedProfiles: { [id: string]: Profile } = {};
 
+	const revisions = new Map<string, number>();
+	async function refreshProfile(device: string) {
+		const revision = (revisions.get(device) ?? 0) + 1;
+		revisions.set(device, revision);
+		const profile = await invoke<Profile>("get_selected_profile", { device });
+		if (devices[device] && revisions.get(device) === revision) selectedProfiles[device] = profile;
+	}
+	listen("foreground_profile_changed", ({ payload }: { payload: { device: string } }) => refreshProfile(payload.device).catch(console.error));
 	let registered: string[] = [];
 	$: {
 		if (!value || !devices[value]) value = Object.keys(devices).sort()[0];
 		for (const [id, device] of Object.entries(devices)) {
 			if (!registered.includes(id)) {
-				(async () => {
-					let profile: Profile = await invoke("get_selected_profile", { device: device.id });
-					selectedProfiles[id] = profile;
-					await invoke("set_selected_profile", { device: id, id: profile.id });
-				})();
+				void invoke("initialize_device_profile", { device: device.id }).then(() => refreshProfile(id)).catch(console.error);
 				registered.push(id);
 			}
 		}
@@ -48,20 +52,17 @@
 	(async () => (buildInfo = await invoke("get_build_info")))();
 	const window = getCurrentWindow();
 
-	$: {
-		if (devices[value]) {
-			const effectiveCols = Math.min(Math.max(devices[value].columns, devices[value].encoders, devices[value].touchpoints), 8);
-			const effectiveRows = Math.min(devices[value].rows + Math.min(devices[value].encoders, 1) + Math.min(devices[value].touchpoints, 1), 4);
-			const idealWidth = effectiveCols * 132 + 416;
-			const idealHeight = effectiveRows * 132 + 384 + (buildInfo?.split("</summary>")[0]?.includes("darwin") ? 28 : 0);
-			(async () => {
-				const width = Math.min(idealWidth, screen.availWidth);
-				const height = Math.min(idealHeight, screen.availHeight);
-				await window.setMinSize(new LogicalSize(width, height));
-				await window.setSize(new LogicalSize(width, height));
-			})();
-		}
+	let initiallySized = false;
+	function sizeForFirstDevice(device: DeviceInfo | undefined, info: string | undefined) {
+		if (initiallySized || !device || !info) return;
+		initiallySized = true;
+		const columns = Math.min(Math.max(device.columns, device.encoders, device.touchpoints), 8);
+		const rows = Math.min(device.rows + Math.min(device.encoders, 1) + Math.min(device.touchpoints, 1), 4);
+		const width = Math.min(Math.max(800, columns * 132 + 416), screen.availWidth);
+		const height = Math.min(Math.max(600, rows * 132 + 384) + (info.split("</summary>")[0]?.includes("darwin") ? 28 : 0), screen.availHeight);
+		void window.setSize(new LogicalSize(width, height)).catch(console.error);
 	}
+	$: sizeForFirstDevice(devices[value], buildInfo);
 
 	let measure: HTMLSpanElement;
 	let selectWidth = 0;

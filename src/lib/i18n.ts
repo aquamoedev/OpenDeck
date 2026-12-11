@@ -21,28 +21,22 @@ const translations: Record<string, Record<string, string>> = Object.fromEntries(
 
 export const locale = writable("en");
 
-function translate(locale: string, key: string, vars: { [x: string]: any }) {
+function translate(locale: string, key: string, vars: Record<string, string | number>) {
 	if (!key) throw new Error("no key provided to $t()");
 	if (!locale) throw new Error("no locale provided to $t()");
 
 	// Grab the translation from the translation object.
 	const dictionary = translations as Record<string, Record<string, string>>;
-	let text = dictionary[locale]?.[key] ?? dictionary[FALLBACK_LOCALE]?.[key];
+	const text = dictionary[locale]?.[key] ?? dictionary[FALLBACK_LOCALE]?.[key];
 
 	if (!text) throw new Error(`no translation found for ${locale}.${key} or ${FALLBACK_LOCALE}.${key}`);
 
-	// Replace any passed in variables in the translation string.
-	Object.keys(vars).map((k) => {
-		const regex = new RegExp(`{{${k}}}`, "g");
-		text = text.replace(regex, vars[k]);
-	});
-
-	return text;
+	return text.replace(/{{(\w+)}}/g, (placeholder, key) => (Object.hasOwn(vars, key) ? String(vars[key]) : placeholder));
 }
 
 export const t = derived(
 	locale,
 	($locale) =>
-		(key: string, vars = {}) =>
+		(key: string, vars: Record<string, string | number> = {}) =>
 			translate($locale, key, vars),
 );

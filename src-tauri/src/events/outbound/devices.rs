@@ -48,29 +48,29 @@ struct SetImageEvent {
 	image: Option<String>,
 }
 
-pub async fn update_image(context: crate::shared::Context, image: Option<String>) -> Result<(), anyhow::Error> {
+pub async fn update_image(context: crate::shared::Context, image: Option<String>) -> Result<Option<String>, anyhow::Error> {
 	if let Some(plugin) = DEVICE_NAMESPACES.read().await.get(&context.device[..2]) {
 		let image = match (context.controller.as_str(), image) {
 			("Encoder", Some(img)) => Some(to_encoder_jpeg_data_uri(&context, &img).await?),
 			(_, img) => img,
 		};
 
-		send_to_plugin(
-			plugin,
-			&SetImageEvent {
-				event: "setImage",
-				device: context.device,
-				controller: Some(context.controller),
-				position: Some(context.position),
-				image,
-			},
-		)
-		.await?;
-	} else if context.device.starts_with("sd-") {
+		let event = SetImageEvent {
+			event: "setImage",
+			device: context.device,
+			controller: Some(context.controller),
+			position: Some(context.position),
+			image,
+		};
+		send_to_plugin(plugin, &event).await?;
+		return Ok(event.image);
+	}
+
+	if context.device.starts_with("sd-") {
 		crate::elgato::update_image(&context, image.as_deref()).await?;
 	}
 
-	Ok(())
+	Ok(None)
 }
 
 async fn to_encoder_jpeg_data_uri(context: &crate::shared::Context, image: &str) -> Result<String, anyhow::Error> {

@@ -15,6 +15,9 @@ inspectedInstance.subscribe(async (value) => {
 	old = value;
 });
 
+// Explicit activation also works when clicking a key that is already focused.
+export const panelRequest = writable<{ tab: "library" | "inspector"; appearance?: boolean } | null>(null);
+
 export const inspectedParentAction: Writable<Context | null> = writable(null);
 
 export const openContextMenu: Writable<{ context: Context; x: number; y: number } | null> = writable(null);

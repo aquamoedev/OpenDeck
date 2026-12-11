@@ -130,6 +130,7 @@ where
 pub struct Settings {
 	pub version: String,
 	pub language: String,
+	pub theme: String,
 	pub brightness: u8,
 	pub sleep_timeout_minutes: u16,
 	pub sleep_when_computer_locked: bool,
@@ -148,6 +149,7 @@ impl Default for Settings {
 		Self {
 			version: "0.0.0".to_owned(),
 			language: "en".to_owned(),
+			theme: "system".to_owned(),
 			brightness: 50,
 			sleep_timeout_minutes: 0,
 			sleep_when_computer_locked: false,

@@ -75,20 +75,26 @@
 		}
 	}
 
-	$: overflowsX = Math.max(device.columns, device.encoders, device.touchpoints) > 8;
-	$: overflowsY = device.rows + Math.min(device.encoders, 1) + Math.min(device.touchpoints, 1) > 4;
-
 	// Grid navigation: track focused cell and compute row lengths for arrow key movement.
+	let availableWidth = 0;
+	let availableHeight = 0;
+	let boardWidth = 0;
+	let boardHeight = 0;
+	$: zoom = availableWidth && availableHeight && boardWidth && boardHeight
+		? Math.min(1, (availableWidth - 28) / boardWidth, (availableHeight - 28) / boardHeight)
+		: 1;
 	let focusedRow = 0;
 	let focusedCol = 0;
 
+	$: hasEncoderStrip = device.id.startsWith("n4-") && device.name === "Mirabox N4" && device.encoders === 4;
 	$: gridRowLengths = [
 		...Array(device.rows).fill(device.columns),
+		...(hasEncoderStrip ? [device.encoders] : []),
 		...(device.encoders > 0 ? [device.encoders] : []),
 		...(device.touchpoints > 0 || device.infobars > 0 ? [device.touchpoints + device.infobars] : []),
 	];
-	$: encoderRowIndex = device.rows;
-	$: touchpointRowIndex = device.rows + (device.encoders > 0 ? 1 : 0);
+	$: encoderRowIndex = device.rows + (hasEncoderStrip ? 1 : 0);
+	$: touchpointRowIndex = encoderRowIndex + (device.encoders > 0 ? 1 : 0);
 	$: keypadRowWidth = device.columns * 132;
 
 	function flatIndexFromRowCol(row: number, col: number): number {
@@ -162,22 +168,20 @@
 {#key device}
 	<span id="grid-description" class="sr-only">{$t("device_view.grid_description")}</span>
 	<div
-		class="flex flex-col justify-center grow px-16 py-6 overflow-auto"
-		class:items-center={device.columns <= 9}
+		class="device-grid"
+		bind:clientWidth={availableWidth} bind:clientHeight={availableHeight}
 		class:hidden={$inspectedParentAction || selectedDevice != device.id}
-		class:device-fade-x={overflowsX && !overflowsY}
-		class:device-fade-y={overflowsY && !overflowsX}
-		class:device-fade-xy={overflowsX && overflowsY}
 		role="grid"
 		aria-label={device.name}
 		aria-describedby="grid-description"
 		tabindex="-1"
 		on:click={() => inspectedInstance.set(null)}
-		on:keyup={() => inspectedInstance.set(null)}
+		on:keyup={(e) => { if (e.target === e.currentTarget && e.key === "Escape") inspectedInstance.set(null); }}
 		on:keydown|capture={handleGridKeydown}
 		on:focusin={handleGridFocusin}
 	>
-		<div class="flex flex-col" role="rowgroup">
+		<div class="device-board" role="presentation" style:zoom={Math.max(.1, zoom)} bind:offsetWidth={boardWidth} bind:offsetHeight={boardHeight}>
+		<div class="mx-auto flex w-max flex-col" role="rowgroup">
 			{#each { length: device.rows } as _, r}
 				<div class="flex flex-row" role="row">
 					{#each { length: device.columns } as _, c}
@@ -197,7 +201,28 @@
 			{/each}
 		</div>
 
-		<div class="flex flex-row justify-between" role="row" style={`width: ${keypadRowWidth}px;`}>
+		{#if hasEncoderStrip}
+			<!-- Each display segment shows the action assigned to its knob below. -->
+			<div class="n4-strip mx-auto shrink-0" role="row" style:width={`${keypadRowWidth}px`}>
+				{#each { length: device.encoders } as _, i}
+					<Key
+						context={{ device: device.id, profile: profile.id, controller: "Encoder", position: i }}
+						bind:inslot={profile.sliders[i]}
+						on:dragover={handleDragOver}
+						on:drop={(event) => handleDrop(event, "Encoder", i)}
+						on:dragstart={(event) => handleDragStart(event, "Encoder", i)}
+						{handlePaste}
+						presentation="encoder-display"
+						width={176}
+						height={112}
+						label="{$t('device_view.touchpoint')} {i + 1}"
+						tabindex={focusedRow === device.rows && focusedCol === i ? 0 : -1}
+					/>
+				{/each}
+			</div>
+		{/if}
+
+		<div class="mx-auto flex shrink-0 justify-between" class:n4-encoders={hasEncoderStrip} role="row" style:width={`${keypadRowWidth}px`}>
 			{#each { length: device.encoders } as _, i}
 				<Key
 					context={{ device: device.id, profile: profile.id, controller: "Encoder", position: i }}
@@ -207,60 +232,75 @@
 					on:dragstart={(event) => handleDragStart(event, "Encoder", i)}
 					{handlePaste}
 					size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
+					presentation={hasEncoderStrip ? "encoder-knob" : "default"}
 					label="{$t('device_view.encoder')} {i + 1}"
 					tabindex={focusedRow === encoderRowIndex && focusedCol === i ? 0 : -1}
 				/>
 			{/each}
 		</div>
 
-		<div class="flex flex-row items-center" role="row">
-			{#each { length: device.touchpoints } as _, i}
-				<!-- On the Stream Deck Neo, the infobar display sits physically between the two touchpoints. -->
-				{#if device.infobars > 0 && i === 1}
-					{#each { length: device.infobars } as _, j}
-						<div class="px-3.5 py-[3.5px]">
-							<Key
-								context={{ device: device.id, profile: profile.id, controller: "Infobar", position: j }}
-								bind:inslot={profile.infobars[j]}
-								on:dragover={handleDragOver}
-								on:drop={(event) => handleDrop(event, "Infobar", j)}
-								on:dragstart={(event) => handleDragStart(event, "Infobar", j)}
-								{handlePaste}
-								size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
-								width={248}
-								height={58}
-							/>
-						</div>
-					{/each}
-				{/if}
-				<Key
-					context={{ device: device.id, profile: profile.id, controller: "Keypad", position: device.rows * device.columns + i }}
-					bind:inslot={profile.keys[device.rows * device.columns + i]}
-					on:dragover={handleDragOver}
-					on:drop={(event) => handleDrop(event, "Keypad", device.rows * device.columns + i)}
-					on:dragstart={(event) => handleDragStart(event, "Keypad", device.rows * device.columns + i)}
-					{handlePaste}
-					size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
-					isTouchPoint
-					label="{$t('device_view.touchpoint')} {i + 1}"
-					tabindex={focusedRow === touchpointRowIndex && focusedCol === i ? 0 : -1}
-				/>
-			{/each}
+		{#if !hasEncoderStrip || device.touchpoints > 0 || device.infobars > 0}
+			<div class="mx-auto flex w-max shrink-0 items-center" role="row">
+				{#each { length: device.touchpoints } as _, i}
+					<!-- On the Stream Deck Neo, the infobar display sits physically between the two touchpoints. -->
+					{#if device.infobars > 0 && i === 1}
+						{#each { length: device.infobars } as _, j}
+							<div class="px-3.5 py-[3.5px]">
+								<Key
+									context={{ device: device.id, profile: profile.id, controller: "Infobar", position: j }}
+									bind:inslot={profile.infobars[j]}
+									on:dragover={handleDragOver}
+									on:drop={(event) => handleDrop(event, "Infobar", j)}
+									on:dragstart={(event) => handleDragStart(event, "Infobar", j)}
+									{handlePaste}
+									size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
+									width={248}
+									height={58}
+								/>
+							</div>
+						{/each}
+					{/if}
+					<Key
+						context={{ device: device.id, profile: profile.id, controller: "Keypad", position: device.rows * device.columns + i }}
+						bind:inslot={profile.keys[device.rows * device.columns + i]}
+						on:dragover={handleDragOver}
+						on:drop={(event) => handleDrop(event, "Keypad", device.rows * device.columns + i)}
+						on:dragstart={(event) => handleDragStart(event, "Keypad", device.rows * device.columns + i)}
+						{handlePaste}
+						size={device.id.startsWith("sd-") && device.rows == 4 && device.columns == 8 ? 192 : 144}
+						isTouchPoint
+						label="{$t('device_view.touchpoint')} {i + 1}"
+						tabindex={focusedRow === touchpointRowIndex && focusedCol === i ? 0 : -1}
+					/>
+				{/each}
+			</div>
+		{/if}
 		</div>
 	</div>
 {/key}
 
 <style>
-	.device-fade-x {
-		mask-image: linear-gradient(to right, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent);
+	.device-grid { flex: 1; min-height: 0; display: grid; place-items: center; overflow: auto; }
+	.device-grid.hidden { display: none; }
+	.device-board { width: max-content; padding: 14px; border-radius: 24px; background: #222b33; border: 1px solid #48545e; box-shadow: inset 0 1px 0 #ffffff12, 0 12px 28px #08152330; }
+	.device-board :global(canvas[role="gridcell"]) { background-color: #11181e; border-color: #3c4852; }
+	.device-board :global(canvas[aria-selected="true"]) { outline: 3px solid #62d3e6; outline-offset: 3px; }
+	.n4-strip,
+	.n4-encoders {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
-	.device-fade-y {
-		mask-image: linear-gradient(to bottom, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent);
+
+	.n4-strip {
+		column-gap: 1px;
+		border: 2px solid var(--color-neutral-700);
+		border-radius: 0.75rem;
+		overflow: hidden;
+		background: var(--color-neutral-700);
 	}
-	.device-fade-xy {
-		mask-image:
-			linear-gradient(to right, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent),
-			linear-gradient(to bottom, transparent, black 7.5rem, black calc(100% - 7.5rem), transparent);
-		mask-composite: intersect;
+
+	.n4-encoders {
+		justify-items: center;
+		padding-top: 0.75rem;
 	}
 </style>

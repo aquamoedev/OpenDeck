@@ -4,6 +4,9 @@
 	import type { Profile } from "$lib/Profile";
 
 	import { t } from "$lib/i18n";
+	import { localisations } from "$lib/settings";
+	import InstanceEditor from "./InstanceEditor.svelte";
+	import { onDestroy } from "svelte";
 	import { getWebserverUrl, getWebSocketPort } from "$lib/ports";
 	import { inspectedInstance } from "$lib/propertyInspector";
 
@@ -17,6 +20,18 @@
 
 	export let device: DeviceInfo;
 	export let profile: Profile;
+	export let appearance = false;
+
+	function updateAppearance(updated: ActionInstance) {
+		function replace(item: ActionInstance | null): ActionInstance | null {
+			if (!item || item.context === updated.context) return item ? updated : null;
+			if (item.children?.some(child => child.context === updated.context)) {
+				return { ...item, children: item.children.map(child => child.context === updated.context ? updated : child) };
+			}
+			return item;
+		}
+		profile = { ...profile, keys: profile.keys.map(replace), sliders: profile.sliders.map(replace), infobars: profile.infobars.map(replace) };
+	}
 
 	async function iframeOnLoad(event: Event, instance: ActionInstance) {
 		const iframe = iframes[instance.context] ?? event.target;
@@ -75,6 +90,7 @@
 
 		if (iframePopupsOpen.length == 0) {
 			iframeContainer.style.position = "";
+			iframeContainer.style.inset = "";
 			iframeContainer.style.width = "";
 			iframeContainer.style.height = "";
 			iframeContainer.style.padding = "";
@@ -85,7 +101,7 @@
 		}
 	};
 
-	window.addEventListener("message", ({ data }) => {
+	function onPluginMessage({ data }: MessageEvent) {
 		if (data.event == "windowOpened") {
 			const iframe = iframes[data.payload];
 			iframe.style.position = "absolute";
@@ -97,7 +113,8 @@
 
 			iframePopupsOpen.push(data.payload);
 
-			iframeContainer.style.position = "absolute";
+			iframeContainer.style.position = "fixed";
+			iframeContainer.style.inset = "0";
 			iframeContainer.style.width = "100%";
 			iframeContainer.style.height = "100%";
 			iframeContainer.style.padding = "36px";
@@ -159,7 +176,7 @@
 					iframes[data.payload.context]?.contentWindow?.postMessage({ event: "fetchError", payload: { id: data.payload.id, error } }, getWebserverUrl());
 				});
 		}
-	});
+	}
 
 	const nonNull = <T,>(o: T | null): o is T => o != null;
 	$: instances = profile.keys
@@ -168,7 +185,9 @@
 		.concat(profile.sliders.filter(nonNull))
 		.concat(profile.infobars.filter(nonNull));
 
-	listen("plugin_reloaded", ({ payload }: { payload: string }) => {
+	$: selected = instances.find(instance => instance.context === $inspectedInstance);
+	$: parts = selected?.context.split(".") ?? [];
+	const stopReload = listen("plugin_reloaded", ({ payload }: { payload: string }) => {
 		for (const instance of instances) {
 			if (instance.action.plugin == payload && iframes[instance.context]) {
 				iframes[instance.context].src += "";
@@ -178,9 +197,10 @@
 			}
 		}
 	});
+	onDestroy(() => { void stopReload.then(stop => stop()); });
 </script>
 
-<svelte:window
+<svelte:window on:message={onPluginMessage}
 	on:keydown={(event) => {
 		if (event.key == "Escape" && iframePopupsOpen.length > 0) {
 			closePopup(iframePopupsOpen[iframePopupsOpen.length - 1]);
@@ -188,7 +208,15 @@
 	}}
 />
 
-<div class="grow min-h-64 max-h-96 overflow-auto bg-neutral-800 border-t border-neutral-700" bind:this={iframeContainer}>
+{#if selected}
+	<header class="selection-heading">
+		<span>{$t(parts[2] === "Encoder" ? "device_view.encoder" : parts[2] === "Infobar" ? "workspace.infobar" : "device_view.key")} {Number(parts[3]) + 1}</span>
+		<h2>{$localisations?.[selected.action.plugin]?.[selected.action.uuid]?.Name ?? selected.action.name}</h2>
+	</header>
+{:else}
+	<p class="empty-inspector">{$t("workspace.select")}</p>
+{/if}
+<div class="plugin-frame" hidden={!selected?.action.property_inspector && !iframePopupsOpen.length} bind:this={iframeContainer}>
 	<button
 		bind:this={iframeClosePopup}
 		on:click={() => closePopup(iframePopupsOpen[iframePopupsOpen.length - 1])}
@@ -210,3 +238,23 @@
 		{/if}
 	{/each}
 </div>
+
+{#if selected && selected.states.length}
+	{#key selected.context}
+		<details class="appearance" bind:open={appearance}>
+			<summary>{$t("workspace.appearance")}</summary>
+			{#if appearance}<InstanceEditor instance={selected} onChange={updateAppearance} />{/if}
+		</details>
+	{/key}
+{/if}
+
+<style>
+	.selection-heading { position: sticky; top: 0; z-index: 1; background: var(--color-neutral-900); padding: 1rem; border-bottom: 1px solid var(--hairline); margin-bottom: .75rem; }
+	.selection-heading span { font-size: .78rem; font-weight: 600; color: var(--accent); }
+	.selection-heading h2 { font-size: 1.2rem; font-weight: 650; overflow-wrap: anywhere; margin-top: .2rem; }
+	.plugin-frame { height: clamp(14rem, 42vh, 32rem); margin: 0 .75rem 1rem; background: var(--color-neutral-800); border-radius: .65rem; overflow: auto; }
+	.plugin-frame:has(iframe[style*="absolute"]) { margin: 0; }
+	.appearance { margin: 0 .75rem 1rem; border-top: 1px solid var(--hairline); }
+	.appearance summary { padding: 1rem .25rem; font-weight: 600; cursor: pointer; }
+	.empty-inspector { padding: 1rem; color: var(--color-neutral-400); }
+</style>

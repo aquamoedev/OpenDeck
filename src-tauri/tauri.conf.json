@@ -54,8 +54,8 @@
 				"resizable": true,
 				"width": 800,
 				"height": 600,
-				"minWidth": 800,
-				"minHeight": 600,
+				"minWidth": 420,
+				"minHeight": 400,
 				"center": true,
 				"dragDropEnabled": false
 			}

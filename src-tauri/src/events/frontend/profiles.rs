@@ -26,6 +26,15 @@ pub async fn get_selected_profile(device: String) -> Result<crate::shared::Profi
 #[allow(clippy::flat_map_identity)]
 #[command]
 pub async fn set_selected_profile(device: String, id: String) -> Result<(), Error> {
+	activate_profile(device, Some(id)).await
+}
+
+#[command]
+pub async fn initialize_device_profile(device: String) -> Result<(), Error> {
+	activate_profile(device, None).await
+}
+
+async fn activate_profile(device: String, requested: Option<String>) -> Result<(), Error> {
 	let mut locks = acquire_locks_mut().await;
 	if !DEVICES.contains_key(&device) {
 		return Err(Error::new(format!("device {device} not found")));
@@ -38,6 +47,7 @@ pub async fn set_selected_profile(device: String, id: String) -> Result<(), Erro
 
 	let selected_profile = locks.device_stores.get_selected_profile(&device)?;
 
+	let id = requested.unwrap_or_else(|| selected_profile.clone());
 	if selected_profile != id {
 		let old_profile = &locks.profile_stores.get_profile_store(&DEVICES.get(&device).unwrap(), &selected_profile)?.value;
 		for instance in old_profile
@@ -84,9 +94,23 @@ pub async fn set_selected_profile(device: String, id: String) -> Result<(), Erro
 }
 
 #[command]
-pub async fn delete_profile(device: String, profile: String) {
-	let mut profile_stores = PROFILE_STORES.write().await;
-	profile_stores.delete_profile(&device, &profile);
+pub async fn delete_profile(device: String, profile: String) -> Result<(), Error> {
+	PROFILE_STORES.write().await.delete_profile(&device, &profile);
+	update_rule_targets(&device, &profile, None).await
+}
+
+async fn update_rule_targets(device: &str, old: &str, new: Option<&str>) -> Result<(), Error> {
+	let mut store = crate::application_watcher::APPLICATION_PROFILES.write().await;
+	let mut changed = false;
+	store.value.retain(|_, devices| {
+		if devices.get(device).is_some_and(|id| id == old) {
+			changed = true;
+			if let Some(new) = new { devices.insert(device.to_owned(), new.to_owned()); } else { devices.remove(device); }
+		}
+		!devices.is_empty()
+	});
+	if changed { store.save()?; }
+	Ok(())
 }
 
 #[command]
@@ -97,7 +121,8 @@ pub async fn rename_profile(device: String, old_id: String, new_id: String, reta
 	}
 
 	locks.profile_stores.rename_profile(&DEVICES.get(&device).unwrap(), &old_id, &new_id, retain).await?;
-
+	drop(locks);
+	if !retain { update_rule_targets(&device, &old_id, Some(&new_id)).await?; }
 	Ok(())
 }
 
