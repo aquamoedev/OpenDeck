@@ -1,5 +1,7 @@
 # OpenDeck
 
+English · [简体中文](README.zh-CN.md)
+
 Linux software for your Elgato Stream Deck
 
 ![Main menu](.github/readme/mainmenu.png)

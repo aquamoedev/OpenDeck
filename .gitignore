@@ -9,3 +9,21 @@ node_modules
 !.env.example
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Local plugin downloads and generated installers kept at the repository root
+/*.plugin.zip
+/*-setup.exe
+/*.msi
+
+# Local diagnostics, browser test output and editor recovery files
+*.log
+*.tmp
+*.swp
+Thumbs.db
+/playwright-report/
+/test-results/
+
+# Private signing keys and certificate bundles
+*.key
+*.p12
+*.pfx
